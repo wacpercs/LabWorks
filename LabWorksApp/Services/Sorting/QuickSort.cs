@@ -30,12 +30,12 @@ public class QuickSort : ISortAlgorithm
         {
             if (low >= high) return;
 
+            iterations++;
             int pivot = arr[high];
             int i = low - 1;
 
             for (int j = low; j < high; j++)
             {
-                iterations++;
                 bool condition = ascending ? (arr[j] <= pivot) : (arr[j] >= pivot);
 
                 steps.Add(new SortStep
@@ -116,12 +116,12 @@ public class QuickSort : ISortAlgorithm
         {
             if (low >= high) return;
 
+            iterations++;
             int pivot = arr[high];
             int i = low - 1;
 
             for (int j = low; j < high; j++)
             {
-                iterations++;
                 bool condition = ascending ? (arr[j] <= pivot) : (arr[j] >= pivot);
                 if (condition)
                 {

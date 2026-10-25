@@ -28,10 +28,10 @@ public class BubbleSort : ISortAlgorithm
 
         for (int i = 0; i < n - 1; i++)
         {
+            iterations++;
             bool swapped = false;
             for (int j = 0; j < n - 1 - i; j++)
             {
-                iterations++;
                 bool needSwap = ascending ? (arr[j] > arr[j + 1]) : (arr[j] < arr[j + 1]);
 
                 steps.Add(new SortStep
@@ -86,10 +86,10 @@ public class BubbleSort : ISortAlgorithm
 
         for (int i = 0; i < n - 1; i++)
         {
+            iterations++;
             bool swapped = false;
             for (int j = 0; j < n - 1 - i; j++)
             {
-                iterations++;
                 bool needSwap = ascending ? (arr[j] > arr[j + 1]) : (arr[j] < arr[j + 1]);
                 if (needSwap)
                 {

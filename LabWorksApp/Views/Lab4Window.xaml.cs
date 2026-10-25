@@ -48,7 +48,14 @@ public partial class Lab4Window : Window
 
     private void UpdateArrayCountLabel()
     {
-        TxtArrayCount.Text = $"Элементов: {_arrayItems.Count} / {ArrayGeneratorService.MaxArraySize}";
+        if (_arrayItems.Count > ArrayGeneratorService.MaxVisualizationElements)
+        {
+            TxtArrayCount.Text = $"Элементов: {_arrayItems.Count:N0} (визуализация первых {ArrayGeneratorService.MaxVisualizationElements})";
+        }
+        else
+        {
+            TxtArrayCount.Text = $"Элементов: {_arrayItems.Count}";
+        }
     }
 
     private void GenerateDefaultArray()
@@ -67,12 +74,19 @@ public partial class Lab4Window : Window
     private void LoadArrayIntoGrid(int[] numbers)
     {
         _arrayItems.Clear();
-        int count = Math.Min(numbers.Length, ArrayGeneratorService.MaxArraySize);
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < numbers.Length; i++)
         {
             _arrayItems.Add(new ArrayItem { Index = i + 1, Value = numbers[i] });
         }
-        StatusMessage.Text = $"Загружен массив из {count} элементов.";
+
+        if (numbers.Length > ArrayGeneratorService.MaxVisualizationElements)
+        {
+            StatusMessage.Text = $"Загружен массив из {numbers.Length:N0} элементов (для визуализации отображаются первые {ArrayGeneratorService.MaxVisualizationElements}).";
+        }
+        else
+        {
+            StatusMessage.Text = $"Загружен массив из {numbers.Length} элементов.";
+        }
     }
 
     private int[] GetCurrentArray()
@@ -96,13 +110,13 @@ public partial class Lab4Window : Window
 
         if (!int.TryParse(TxtCountN.Text.Trim(), out int n) || n <= 0)
         {
-            MessageBox.Show("Количество элементов N должно быть положительным числом от 1 до 50.", "Некорректный ввод", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Количество элементов N должно быть положительным числом.", "Некорректный ввод", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (n > ArrayGeneratorService.MaxArraySize)
         {
-            MessageBox.Show($"По условию лабораторной работы количество элементов не должно превышать {ArrayGeneratorService.MaxArraySize}.", "Ограничение", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show($"Количество элементов не должно превышать {ArrayGeneratorService.MaxArraySize:N0}.", "Ограничение", MessageBoxButton.OK, MessageBoxImage.Warning);
             n = ArrayGeneratorService.MaxArraySize;
             TxtCountN.Text = n.ToString();
         }
@@ -129,7 +143,7 @@ public partial class Lab4Window : Window
 
         if (rawArray.Length > ArrayGeneratorService.MaxArraySize)
         {
-            MessageBox.Show($"Количество элементов ({rawArray.Length}) превышает максимальное ограничение {ArrayGeneratorService.MaxArraySize}.", "Превышение лимита", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show($"Количество элементов ({rawArray.Length:N0}) превышает максимальное ограничение {ArrayGeneratorService.MaxArraySize:N0}.", "Превышение лимита", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -169,11 +183,17 @@ public partial class Lab4Window : Window
         PanelVisualizers.Children.Clear();
         _activeCards.Clear();
 
+        // Массив для визуализации (до 50 элементов)
+        int[] visualArray = rawArray.Length > ArrayGeneratorService.MaxVisualizationElements
+            ? rawArray.Take(ArrayGeneratorService.MaxVisualizationElements).ToArray()
+            : rawArray;
+
         // Инициализируем карточки визуализации для всех выбранных алгоритмов
         foreach (var algo in selectedAlgos)
         {
             var card = new SortVisualizerCard();
-            card.Setup(algo, rawArray, ascending, bogoLimit);
+            var fullResult = algo.Benchmark(rawArray, ascending, bogoLimit);
+            card.Setup(algo, visualArray, ascending, bogoLimit, fullResult, rawArray.Length);
             _activeCards.Add(card);
             PanelVisualizers.Children.Add(card);
         }
@@ -205,7 +225,10 @@ public partial class Lab4Window : Window
 
         // Запуск одновременной пошаговой анимации
         _currentAnimationStep = 0;
-        StatusMessage.Text = $"Запущена одновременная сортировка ({selectedAlgos.Count} алгоритм(ов)). Направление: {(ascending ? "по возрастанию" : "по убыванию")}.";
+        string extraInfo = rawArray.Length > ArrayGeneratorService.MaxVisualizationElements
+            ? $" (всего {rawArray.Length:N0} элементов, на графике {visualArray.Length})"
+            : string.Empty;
+        StatusMessage.Text = $"Запущена одновременная сортировка ({selectedAlgos.Count} алгоритм(ов)){extraInfo}. Направление: {(ascending ? "по возрастанию" : "по убыванию")}.";
         _animTimer.Start();
     }
 
@@ -366,7 +389,7 @@ public partial class Lab4Window : Window
             {
                 int[] numbers = _importService.ImportFromFile(ofd.FileName);
                 LoadArrayIntoGrid(numbers);
-                MessageBox.Show($"Успешно импортировано {numbers.Length} элементов из файла: {ofd.SafeFileName}", "Импорт завершен", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"Успешно импортировано {numbers.Length:N0} элементов из файла: {ofd.SafeFileName}", "Импорт завершен", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
@@ -381,7 +404,7 @@ public partial class Lab4Window : Window
         if (dlg.ShowDialog() == true && dlg.ResultNumbers != null)
         {
             LoadArrayIntoGrid(dlg.ResultNumbers);
-            MessageBox.Show($"Успешно импортировано {dlg.ResultNumbers.Length} элементов из Google Таблиц.", "Импорт завершен", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show($"Успешно импортировано {dlg.ResultNumbers.Length:N0} элементов из Google Таблиц.", "Импорт завершен", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -404,7 +427,7 @@ public partial class Lab4Window : Window
             }
 
             LoadArrayIntoGrid(numbers);
-            MessageBox.Show($"Вставлено {numbers.Length} элементов из буфера обмена.", "Вставка завершена", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show($"Вставлено {numbers.Length:N0} элементов из буфера обмена.", "Вставка завершена", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -423,7 +446,7 @@ public partial class Lab4Window : Window
             "   - Быстрая сортировка (Quick Sort)\n" +
             "   - BOGO сортировка (случайная перестановка с ограничением)\n\n" +
             "2. Требования к приложению:\n" +
-            "   - Ввод данных через DataGrid (до 50 элементов)\n" +
+            "   - Ввод данных через DataGrid, импорт или генерация любого количества элементов (визуализация до 50)\n" +
             "   - Импорт данных из Excel (.xlsx/.csv) и Google Таблиц\n" +
             "   - Генератор массива в диапазоне [A; B] размером N\n" +
             "   - Тумблер сортировки по возрастанию и убыванию\n" +

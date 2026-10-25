@@ -24,7 +24,7 @@ public class ServiceTests
     {
         var generator = new ArrayGeneratorService();
         Assert.Throws<ArgumentOutOfRangeException>(() => generator.Generate(0, 10, 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => generator.Generate(0, 10, 51));
+        Assert.Throws<ArgumentOutOfRangeException>(() => generator.Generate(0, 10, ArrayGeneratorService.MaxArraySize + 1));
     }
 
     [Fact]
@@ -47,13 +47,13 @@ public class ServiceTests
     }
 
     [Fact]
-    public void DataImport_EnforcesMaxArraySize()
+    public void DataImport_ImportsLargeArray_Correctly()
     {
         var service = new DataImportService();
         var largeText = string.Join(" ", Enumerable.Range(1, 100));
         var result = service.ImportFromDelimitedText(largeText);
 
-        Assert.Equal(ArrayGeneratorService.MaxArraySize, result.Length);
+        Assert.Equal(100, result.Length);
     }
 
     [Fact]

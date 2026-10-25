@@ -80,7 +80,6 @@ public class DataImportService
                     if (TryParseInt(cellText, out int parsedNum))
                     {
                         numbers.Add(parsedNum);
-                        if (numbers.Count >= ArrayGeneratorService.MaxArraySize) break;
                     }
                 }
             }
@@ -148,8 +147,6 @@ public class DataImportService
             if (TryParseInt(token, out int val))
             {
                 result.Add(val);
-                if (result.Count >= ArrayGeneratorService.MaxArraySize)
-                    break;
             }
         }
 

@@ -28,10 +28,10 @@ public class InsertionSort : ISortAlgorithm
 
         for (int i = 1; i < n; i++)
         {
+            iterations++;
             int j = i;
             while (j > 0)
             {
-                iterations++;
                 bool needSwap = ascending ? (arr[j] < arr[j - 1]) : (arr[j] > arr[j - 1]);
 
                 steps.Add(new SortStep
@@ -89,10 +89,10 @@ public class InsertionSort : ISortAlgorithm
 
         for (int i = 1; i < n; i++)
         {
+            iterations++;
             int j = i;
             while (j > 0)
             {
-                iterations++;
                 bool needSwap = ascending ? (arr[j] < arr[j - 1]) : (arr[j] > arr[j - 1]);
                 if (needSwap)
                 {

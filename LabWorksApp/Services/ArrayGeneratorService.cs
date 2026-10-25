@@ -2,13 +2,19 @@ namespace LabWorksApp.Services;
 
 public class ArrayGeneratorService
 {
-    public const int MaxArraySize = 50;
+    public const int MaxArraySize = 500_000;
+    public const int MaxVisualizationElements = 50;
 
     public int[] Generate(int minVal, int maxVal, int count)
     {
-        if (count < 1 || count > MaxArraySize)
+        if (count < 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(count), $"Количество элементов должно быть от 1 до {MaxArraySize}.");
+            throw new ArgumentOutOfRangeException(nameof(count), "Количество элементов должно быть не менее 1.");
+        }
+
+        if (count > MaxArraySize)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count), $"Количество элементов не должно превышать {MaxArraySize:N0} во избежание переполнения памяти.");
         }
 
         if (minVal > maxVal)

@@ -1,0 +1,307 @@
+<Window x:Class="LabWorksApp.Views.Lab2Window"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="clr-namespace:LabWorksApp.Views.Components"
+        Title="Лабораторная работа №2 — Метод золотого сечения (поиск минимума, максимума, корней и экстремумов)" 
+        Height="840" Width="1220" MinHeight="680" MinWidth="980"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F172A" Foreground="#F8FAFC">
+
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#1E293B" />
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="BorderBrush" Value="#475569" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,0,14,0" />
+        </Style>
+
+        <Style TargetType="TabItem">
+            <Setter Property="Background" Value="#1E293B" />
+            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- MenuStrip (WPF Menu) -->
+            <RowDefinition Height="Auto" /> <!-- Панель ввода параметров: f(x), a, b, e, режим -->
+            <RowDefinition Height="*" />    <!-- График и сводная карточка -->
+            <RowDefinition Height="240" MinHeight="150" /> <!-- Вкладки таблиц (итерации и экстремумы) -->
+            <RowDefinition Height="Auto" /> <!-- Строка состояния -->
+        </Grid.RowDefinitions>
+
+        <!-- 1. MenuStrip (WPF Menu) -->
+        <Menu Grid.Row="0" Background="#1E293B" Foreground="#F8FAFC" Padding="4,2" BorderBrush="#334155" BorderThickness="0,0,0,1">
+            <MenuItem Header="_Файл" Foreground="#F8FAFC">
+                <MenuItem Header="_Экспорт протокола итераций в файл..." Click="MenuExportSteps_Click" Foreground="#0F172A" />
+                <MenuItem Header="_Экспорт найденных точек в файл..." Click="MenuExportPoints_Click" Foreground="#0F172A" />
+                <Separator />
+                <MenuItem Header="_Закрыть окно" Click="MenuClose_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Действия" Foreground="#F8FAFC">
+                <MenuItem Header="_Рассчитать (золотое сечение)" Click="BtnCalculate_Click" Foreground="#0F172A" FontWeight="Bold" />
+                <MenuItem Header="_Построить график" Click="BtnPlot_Click" Foreground="#0F172A" />
+                <MenuItem Header="_Очистить всё" Click="BtnClear_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Примеры функций" Foreground="#F8FAFC">
+                <MenuItem Header="Парабола: x^2 - 4*x + 3 на [0; 5]" Click="MenuExample1_Click" Foreground="#0F172A" />
+                <MenuItem Header="Кубическая: x^3 - 3*x^2 - 9*x + 5 на [-3; 5]" Click="MenuExample2_Click" Foreground="#0F172A" />
+                <MenuItem Header="Тригонометрия: sin(x) - x / 2 на [0; 4]" Click="MenuExample3_Click" Foreground="#0F172A" />
+                <MenuItem Header="Полином 4-й ст.: x^4 - 4*x^3 + 4*x^2 - 1 на [-1; 3]" Click="MenuExample4_Click" Foreground="#0F172A" />
+                <MenuItem Header="Экспонента: exp(-x) * (x^2 - 2) на [0; 5]" Click="MenuExample5_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Справка" Foreground="#F8FAFC">
+                <MenuItem Header="Задание к лабораторной работе №2" Click="MenuHelpTask_Click" Foreground="#0F172A" />
+                <MenuItem Header="О методе золотого сечения" Click="MenuHelpTheory_Click" Foreground="#0F172A" />
+            </MenuItem>
+        </Menu>
+
+        <!-- 2. Панель параметров -->
+        <Border Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="0,0,0,1" Padding="14,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Верхняя строка: f(x), [a; b], epsilon и кнопки -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.5*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Формула f(x) -->
+                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                        <TextBlock Text="ФОРМУЛА ФУНКЦИИ f(x):" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtFormula" Grid.Column="0" Text="x^2 - 4*x + 3" FontSize="13" FontWeight="SemiBold"
+                                     ToolTip="Формула функции, например: x^2 - 4*x + 3 или sin(x) - x/2" />
+                            <ComboBox x:Name="ComboPresets" Grid.Column="1" Width="30" Margin="4,0,0,0" ToolTip="Выбрать типовой пример"
+                                      SelectionChanged="ComboPresets_SelectionChanged" Background="#0F172A">
+                                <ComboBoxItem Content="x^2 - 4*x + 3" />
+                                <ComboBoxItem Content="x^3 - 3*x^2 - 9*x + 5" />
+                                <ComboBoxItem Content="sin(x) - x / 2" />
+                                <ComboBoxItem Content="x^4 - 4*x^3 + 4*x^2 - 1" />
+                                <ComboBoxItem Content="exp(-x) * (x^2 - 2)" />
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Интервал [a; b] -->
+                    <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                        <TextBlock Text="ИНТЕРВАЛ [a; b]" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="a =" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
+                            <TextBox x:Name="TxtA" Width="55" Text="0" ToolTip="Левая граница интервала" />
+                            <TextBlock Text="b =" VerticalAlignment="Center" Margin="8,0,4,0" FontSize="12" />
+                            <TextBox x:Name="TxtB" Width="55" Text="5" ToolTip="Правая граница интервала" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Точность epsilon -->
+                    <StackPanel Grid.Column="2" Margin="0,0,16,0">
+                        <TextBlock Text="ТОЧНОСТЬ e" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,4" />
+                        <TextBox x:Name="TxtEpsilon" Width="75" Text="0.001" ToolTip="Заданная точность (epsilon > 0)" />
+                    </StackPanel>
+
+                    <!-- Кнопки управления -->
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button x:Name="BtnCalculate" Content="▶ Рассчитать" Background="#0284C7" Foreground="White"
+                                FontWeight="Bold" Padding="14,6" Margin="0,0,8,0" BorderThickness="0"
+                                Click="BtnCalculate_Click" Cursor="Hand" />
+                        <Button x:Name="BtnPlot" Content="📈 График" Background="#334155" Foreground="White"
+                                FontWeight="SemiBold" Padding="10,6" Margin="0,0,8,0" BorderThickness="0"
+                                Click="BtnPlot_Click" Cursor="Hand" />
+                        <Button x:Name="BtnClear" Content="⏹ Очистить" Background="#1E293B" Foreground="#94A3B8"
+                                BorderBrush="#475569" BorderThickness="1" Padding="10,6"
+                                Click="BtnClear_Click" Cursor="Hand" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Нижняя строка: режимы поиска -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
+                    <TextBlock Text="Цель исследования:" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <RadioButton x:Name="RadioMin" Content="Локальный минимум" IsChecked="True" />
+                    <RadioButton x:Name="RadioMax" Content="Локальный максимум" />
+                    <RadioButton x:Name="RadioRoots" Content="Смена знака (корни f(x)=0)" />
+                    <RadioButton x:Name="RadioAll" Content="Комплексный поиск (Все экстремумы и корни)" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 3. Центральная часть: Векторный график (слева) + Карточка результатов (справа) -->
+        <Grid Grid.Row="2" Margin="10,10,10,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="360" MinWidth="280" MaxWidth="460" />
+            </Grid.ColumnDefinitions>
+
+            <!-- График функции -->
+            <components:FunctionPlotCanvas x:Name="PlotControl" Grid.Column="0" />
+
+            <GridSplitter Grid.Column="1" Width="6" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+            <!-- Карточка сводки -->
+            <Border Grid.Column="2" Background="#1E293B" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" Padding="14">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="ИТОГОВЫЙ РЕЗУЛЬТАТ (ЗОЛОТОЕ СЕЧЕНИЕ)" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,10" />
+
+                        <!-- Карточка главного экстремума / корня -->
+                        <Border Background="#0F172A" CornerRadius="6" BorderBrush="#334155" BorderThickness="1" Padding="12" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtPrimaryHeader" Text="НАЙДЕННАЯ ТОЧКА" FontSize="11" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,6" />
+                                <Grid Margin="0,3,0,3">
+                                    <TextBlock Text="x* =" FontSize="12" Foreground="#94A3B8" />
+                                    <TextBlock x:Name="TxtResultX" Text="—" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Grid Margin="0,3,0,3">
+                                    <TextBlock Text="f(x*) =" FontSize="12" Foreground="#94A3B8" />
+                                    <TextBlock x:Name="TxtResultY" Text="—" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Grid Margin="0,3,0,3">
+                                    <TextBlock Text="Итераций:" FontSize="12" Foreground="#94A3B8" />
+                                    <TextBlock x:Name="TxtResultIter" Text="—" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Grid Margin="0,3,0,3">
+                                    <TextBlock Text="Вычислений f(x):" FontSize="12" Foreground="#94A3B8" />
+                                    <TextBlock x:Name="TxtResultFuncEvals" Text="—" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Grid Margin="0,3,0,3">
+                                    <TextBlock Text="Достигнутая погрешность:" FontSize="12" Foreground="#94A3B8" />
+                                    <TextBlock x:Name="TxtResultPrecision" Text="—" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Right" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Список всех найденных точек при комплексном анализе -->
+                        <TextBlock Text="НАЙДЕННЫЕ ОСОБЫЕ ТОЧКИ НА ОТРЕЗКЕ:" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,4,0,4" />
+                        <Border Background="#0F172A" CornerRadius="6" BorderBrush="#334155" BorderThickness="1" MaxHeight="140">
+                            <DataGrid x:Name="GridSummaryPoints" AutoGenerateColumns="False" IsReadOnly="True"
+                                      Background="Transparent" Foreground="#F8FAFC" HeadersVisibility="Column"
+                                      RowBackground="#0F172A" AlternatingRowBackground="#182234"
+                                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#334155"
+                                      BorderThickness="0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Тип" Binding="{Binding FormattedType}" Width="*" />
+                                    <DataGridTextColumn Header="x" Binding="{Binding FormattedX}" Width="65" />
+                                    <DataGridTextColumn Header="f(x)" Binding="{Binding FormattedY}" Width="65" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+
+                        <!-- Время расчёта -->
+                        <Grid Margin="0,10,0,4">
+                            <TextBlock Text="Время расчёта:" FontSize="11" Foreground="#94A3B8" />
+                            <TextBlock x:Name="TxtResultTime" Text="—" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <Border Background="#1E293B" CornerRadius="4" Padding="6" Margin="0,6,0,0">
+                            <TextBlock x:Name="TxtResultNote" Text="Укажите функцию и интервал, затем нажмите «Рассчитать»." FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- 4. Нижняя часть: Вкладки с таблицами итераций и экстремумов -->
+        <Border Grid.Row="3" Background="#1E293B" BorderBrush="#334155" BorderThickness="0,1,0,0" Padding="10,4">
+            <TabControl Background="#0F172A" BorderBrush="#334155">
+                <!-- Вкладка 1: Протокол итераций метода золотого сечения -->
+                <TabItem Header="Протокол итераций золотого сечения">
+                    <Grid Margin="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,4">
+                            <TextBlock Text="ПОШАГОВОЕ СУЖЕНИЕ ОТРЕЗКА (золотое отношение φ ≈ 0.618, по 1 вычислению функции на шаг)" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" />
+                            <TextBlock x:Name="TxtStepsCount" Text="Шагов: 0" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <DataGrid x:Name="GridSteps" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                                  Background="#0F172A" Foreground="#F8FAFC"
+                                  RowBackground="#1E293B" AlternatingRowBackground="#182234"
+                                  BorderBrush="#334155" GridLinesVisibility="All" HorizontalGridLinesBrush="#334155" VerticalGridLinesBrush="#334155"
+                                  HeadersVisibility="Column" SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="№" Binding="{Binding StepNumber}" Width="45" FontWeight="Bold" />
+                                <DataGridTextColumn Header="a (лев.)" Binding="{Binding FormattedA}" Width="*" />
+                                <DataGridTextColumn Header="b (прав.)" Binding="{Binding FormattedB}" Width="*" />
+                                <DataGridTextColumn Header="x1" Binding="{Binding FormattedX1}" Width="*" />
+                                <DataGridTextColumn Header="x2" Binding="{Binding FormattedX2}" Width="*" />
+                                <DataGridTextColumn Header="f(x1)" Binding="{Binding FormattedF1}" Width="*" />
+                                <DataGridTextColumn Header="f(x2)" Binding="{Binding FormattedF2}" Width="*" />
+                                <DataGridTextColumn Header="|b - a|" Binding="{Binding FormattedLength}" Width="95" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+
+                <!-- Вкладка 2: Таблица всех найденных экстремумов и корней -->
+                <TabItem Header="Сводная таблица экстремумов и корней">
+                    <Grid Margin="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,4">
+                            <TextBlock Text="ВСЕ НАЙДЕННЫЕ ТОЧКИ МИНИМУМА, МАКСИМУМА И СМЕНЫ ЗНАКА f(x)=0" FontSize="11" FontWeight="Bold" Foreground="#10B981" />
+                            <TextBlock x:Name="TxtExtremaCount" Text="Точек: 0" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <DataGrid x:Name="GridExtrema" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                                  Background="#0F172A" Foreground="#F8FAFC"
+                                  RowBackground="#1E293B" AlternatingRowBackground="#182234"
+                                  BorderBrush="#334155" GridLinesVisibility="All" HorizontalGridLinesBrush="#334155" VerticalGridLinesBrush="#334155"
+                                  HeadersVisibility="Column" SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Характер точки" Binding="{Binding FormattedType}" Width="1.5*" FontWeight="SemiBold" />
+                                <DataGridTextColumn Header="Координата x" Binding="{Binding FormattedX}" Width="*" />
+                                <DataGridTextColumn Header="Значение f(x)" Binding="{Binding FormattedY}" Width="*" />
+                                <DataGridTextColumn Header="Окрестность локализации" Binding="{Binding Interval}" Width="*" />
+                                <DataGridTextColumn Header="Итераций" Binding="{Binding Iterations}" Width="80" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Border>
+
+        <!-- 5. Строка состояния -->
+        <StatusBar Grid.Row="4" Background="#0F172A" Foreground="#94A3B8" BorderBrush="#334155" BorderThickness="0,1,0,0" Padding="6,3">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusMessage" Text="Готово к работе. Введите функцию, задайте интервал и нажмите «Рассчитать»." FontSize="11" />
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>

@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using LabWorksApp.Models;
 
 namespace LabWorksApp.Views.Components;
 
@@ -12,8 +13,9 @@ public partial class FunctionPlotCanvas : UserControl
     private static readonly SolidColorBrush GridBrush = new(Color.FromRgb(30, 41, 59));        // #1E293B
     private static readonly SolidColorBrush CurveBrush = new(Color.FromRgb(56, 189, 248));     // #38BDF8
     private static readonly SolidColorBrush IntervalBrush = new(Color.FromArgb(50, 30, 58, 138)); // #1E3A8A
-    private static readonly SolidColorBrush MinMarkerBrush = new(Color.FromRgb(16, 185, 129)); // #10B981
-    private static readonly SolidColorBrush RootMarkerBrush = new(Color.FromRgb(245, 158, 11));// #F59E0B
+    private static readonly SolidColorBrush MinMarkerBrush = new(Color.FromRgb(16, 185, 129)); // #10B981 Emerald
+    private static readonly SolidColorBrush MaxMarkerBrush = new(Color.FromRgb(239, 68, 68));  // #EF4444 Red
+    private static readonly SolidColorBrush RootMarkerBrush = new(Color.FromRgb(245, 158, 11));// #F59E0B Amber
     private static readonly SolidColorBrush LabelTextBrush = new(Color.FromRgb(203, 213, 225));// #CBD5E1
 
     private Func<double, double>? _function;
@@ -28,6 +30,7 @@ public partial class FunctionPlotCanvas : UserControl
     private double? _pointMinY;
     private double? _pointRootX;
     private double? _pointRootY;
+    private readonly List<FunctionPoint> _markers = new();
 
     public FunctionPlotCanvas()
     {
@@ -45,6 +48,26 @@ public partial class FunctionPlotCanvas : UserControl
         _pointMinY = minY;
         _pointRootX = rootX;
         _pointRootY = rootY;
+        _markers.Clear();
+
+        AutoFitView();
+        Redraw();
+    }
+
+    public void Plot(Func<double, double> func, double a, double b, IEnumerable<FunctionPoint>? markers)
+    {
+        _function = func;
+        _viewA = Math.Min(a, b);
+        _viewB = Math.Max(a, b);
+        _pointMinX = null;
+        _pointMinY = null;
+        _pointRootX = null;
+        _pointRootY = null;
+        _markers.Clear();
+        if (markers != null)
+        {
+            _markers.AddRange(markers);
+        }
 
         AutoFitView();
         Redraw();
@@ -57,6 +80,7 @@ public partial class FunctionPlotCanvas : UserControl
         _pointMinY = null;
         _pointRootX = null;
         _pointRootY = null;
+        _markers.Clear();
         PlotCanvas.Children.Clear();
     }
 
@@ -99,6 +123,15 @@ public partial class FunctionPlotCanvas : UserControl
         {
             yMin = Math.Min(yMin, _pointMinY.Value);
             yMax = Math.Max(yMax, _pointMinY.Value);
+        }
+
+        foreach (var m in _markers)
+        {
+            if (!double.IsNaN(m.Y) && !double.IsInfinity(m.Y))
+            {
+                if (m.Y < yMin) yMin = m.Y;
+                if (m.Y > yMax) yMax = m.Y;
+            }
         }
 
         if (yMin >= yMax || double.IsInfinity(yMin) || double.IsInfinity(yMax))
@@ -144,6 +177,28 @@ public partial class FunctionPlotCanvas : UserControl
         if (_pointRootX.HasValue && _pointRootY.HasValue)
         {
             DrawMarker(_pointRootX.Value, _pointRootY.Value, w, h, RootMarkerBrush, $"Корень x={_pointRootX.Value:F3}");
+        }
+
+        // 6. Отрисовка коллекции маркеров (Lab 2)
+        foreach (var m in _markers)
+        {
+            Brush brush = m.Type switch
+            {
+                FunctionPointType.Minimum => MinMarkerBrush,
+                FunctionPointType.Maximum => MaxMarkerBrush,
+                FunctionPointType.Root => RootMarkerBrush,
+                _ => LabelTextBrush
+            };
+
+            string tag = m.Type switch
+            {
+                FunctionPointType.Minimum => $"Min ({m.X:F3}; {m.Y:F3})",
+                FunctionPointType.Maximum => $"Max ({m.X:F3}; {m.Y:F3})",
+                FunctionPointType.Root => $"f(x)=0 ({m.X:F3}; {m.Y:F3})",
+                _ => $"({m.X:F3}; {m.Y:F3})"
+            };
+
+            DrawMarker(m.X, m.Y, w, h, brush, tag);
         }
     }
 

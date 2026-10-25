@@ -31,12 +31,12 @@ public class ShakerSort : ISortAlgorithm
 
         while (left < right)
         {
+            iterations++;
             bool swapped = false;
 
             // Forward pass
             for (int i = left; i < right; i++)
             {
-                iterations++;
                 bool needSwap = ascending ? (arr[i] > arr[i + 1]) : (arr[i] < arr[i + 1]);
 
                 steps.Add(new SortStep
@@ -74,7 +74,6 @@ public class ShakerSort : ISortAlgorithm
             // Backward pass
             for (int i = right; i > left; i--)
             {
-                iterations++;
                 bool needSwap = ascending ? (arr[i - 1] > arr[i]) : (arr[i - 1] < arr[i]);
 
                 steps.Add(new SortStep
@@ -134,11 +133,11 @@ public class ShakerSort : ISortAlgorithm
 
         while (left < right)
         {
+            iterations++;
             bool swapped = false;
 
             for (int i = left; i < right; i++)
             {
-                iterations++;
                 bool needSwap = ascending ? (arr[i] > arr[i + 1]) : (arr[i] < arr[i + 1]);
                 if (needSwap)
                 {
@@ -154,7 +153,6 @@ public class ShakerSort : ISortAlgorithm
 
             for (int i = right; i > left; i--)
             {
-                iterations++;
                 bool needSwap = ascending ? (arr[i - 1] > arr[i]) : (arr[i - 1] < arr[i]);
                 if (needSwap)
                 {

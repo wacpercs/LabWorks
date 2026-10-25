@@ -90,12 +90,12 @@
                         <TextBox x:Name="TxtRangeB" Width="45" Text="50" ToolTip="Верхняя граница диапазона B" Margin="0,0,8,0" />
 
                         <TextBlock Text="N =" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
-                        <TextBox x:Name="TxtCountN" Width="45" Text="20" ToolTip="Количество элементов (макс. 50)" Margin="0,0,10,0" />
+                        <TextBox x:Name="TxtCountN" Width="45" Text="20" ToolTip="Количество элементов" Margin="0,0,10,0" />
 
                         <Button Content="Сгенерировать" Background="#2563EB" Foreground="White" BorderThickness="0"
                                 Padding="8,4" FontWeight="SemiBold" Click="BtnGenerateArray_Click" />
                     </StackPanel>
-                    <TextBlock Text="* Ограничение: не более 50 элементов" FontSize="10" Foreground="#64748B" Margin="0,2,0,0" />
+                    <TextBlock Text="* Для массивов > 50 элементов визуализируются первые 50" FontSize="10" Foreground="#64748B" Margin="0,2,0,0" />
                 </StackPanel>
 
                 <!-- Разделитель -->
@@ -178,7 +178,7 @@
                     </DataGrid>
 
                     <StackPanel Grid.Row="2" Margin="0,6,0,0">
-                        <TextBlock x:Name="TxtArrayCount" Text="Элементов: 0 / 50" FontSize="11" Foreground="#94A3B8" />
+                        <TextBlock x:Name="TxtArrayCount" Text="Элементов: 0" FontSize="11" Foreground="#94A3B8" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                             <Button Content="Импорт Excel" Margin="0,0,6,0" Padding="6,2" FontSize="11" Background="#334155" Foreground="White" BorderThickness="0" Click="MenuLoadExcel_Click" />
                             <Button Content="Google Таблица" Padding="6,2" FontSize="11" Background="#334155" Foreground="White" BorderThickness="0" Click="MenuLoadGoogleSheets_Click" />

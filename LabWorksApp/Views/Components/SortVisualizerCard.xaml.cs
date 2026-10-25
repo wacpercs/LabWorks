@@ -27,16 +27,18 @@ public partial class SortVisualizerCard : UserControl
         InitializeComponent();
     }
 
-    public void Setup(ISortAlgorithm algorithm, int[] sourceArray, bool ascending, long maxIterations)
+    public void Setup(ISortAlgorithm algorithm, int[] sourceArray, bool ascending, long maxIterations, SortResult? fullResult = null, int totalElements = 0)
     {
         Algorithm = algorithm;
-        TxtTitle.Text = algorithm.Name;
+        TxtTitle.Text = (totalElements > sourceArray.Length)
+            ? $"{algorithm.Name} ({sourceArray.Length} из {totalElements})"
+            : algorithm.Name;
 
         // Генерация шагов для визуализации
         Steps = algorithm.GenerateSteps(sourceArray, ascending, maxIterations);
 
-        // Расчёт метрик скорости (бенчмарк)
-        Result = algorithm.Benchmark(sourceArray, ascending, maxIterations);
+        // Расчёт метрик скорости (полный замер для исходного массива)
+        Result = fullResult ?? algorithm.Benchmark(sourceArray, ascending, maxIterations);
 
         TxtStatus.Text = "В ожидании";
         TxtStatus.Foreground = TextColorBrush;
@@ -70,14 +72,15 @@ public partial class SortVisualizerCard : UserControl
         var step = Steps[clampedIndex];
         _lastArray = step.ArraySnapshot;
 
-        TxtIterations.Text = $"Итераций: {step.Iterations}";
-        TxtSwaps.Text = $"Обменов: {step.Swaps}";
-
         bool isFinished = step.IsDone || clampedIndex >= Steps.Count - 1;
 
-        if (isFinished)
+        if (isFinished && Result != null)
         {
-            if (Result?.Succeeded == false)
+            // По завершению выводим итоговые данные для полного массива
+            TxtIterations.Text = $"Итераций: {Result.Iterations}";
+            TxtSwaps.Text = $"Обменов: {Result.Swaps}";
+
+            if (Result.Succeeded == false)
             {
                 TxtStatus.Text = "Лимит исчерпан";
                 TxtStatus.Foreground = SwapBarBrush;
@@ -90,6 +93,8 @@ public partial class SortVisualizerCard : UserControl
         }
         else
         {
+            TxtIterations.Text = $"Итераций: {step.Iterations}";
+            TxtSwaps.Text = $"Обменов: {step.Swaps}";
             TxtStatus.Text = "Сортировка...";
             TxtStatus.Foreground = CompareBarBrush;
         }
@@ -121,7 +126,6 @@ public partial class SortVisualizerCard : UserControl
         int minVal = arr.Min();
         int maxVal = arr.Max();
 
-        // Базовая нормализация для правильного отображения даже отрицательных чисел
         int effectiveMin = Math.Min(0, minVal);
         int effectiveMax = Math.Max(1, maxVal);
         int range = effectiveMax - effectiveMin;
@@ -135,7 +139,6 @@ public partial class SortVisualizerCard : UserControl
         {
             int val = arr[i];
             double normalizedHeight = (double)(val - effectiveMin) / range;
-            // Минимальная видимая высота столбца - 4 пикселя, максимальная - 90% высоты канваса
             double barHeight = Math.Max(4, normalizedHeight * (canvasHeight - 16));
 
             SolidColorBrush brush;
