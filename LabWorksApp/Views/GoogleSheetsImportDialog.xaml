@@ -1,11 +1,12 @@
 <Window x:Class="LabWorksApp.Views.GoogleSheetsImportDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Импорт данных из Google Таблиц" Height="360" Width="520"
+        Title="Импорт данных из Google Таблиц" Height="375" Width="540"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="#0F172A" Foreground="#F8FAFC">
     <Grid Margin="16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -14,11 +15,12 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Загрузка данных из Google Таблицы" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,12" />
+        <TextBlock x:Name="TxtDialogHeader" Grid.Row="0" Text="Загрузка данных из Google Таблицы" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,4" />
+        <TextBlock x:Name="TxtDialogHint" Grid.Row="1" Text="" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,10" Visibility="Collapsed" />
 
         <!-- Способ 1: Ссылка -->
-        <TextBlock Grid.Row="1" Text="Способ 1: Вставьте ссылку на общедоступную таблицу (доступ: 'Все, у кого есть ссылка'):" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,4" />
-        <Grid Grid.Row="2" Margin="0,0,0,12">
+        <TextBlock Grid.Row="2" Text="Способ 1: Вставьте ссылку на общедоступную таблицу (доступ: 'Все, у кого есть ссылка'):" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,4" />
+        <Grid Grid.Row="3" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -32,16 +34,16 @@
         </Grid>
 
         <!-- Способ 2: Вставка из буфера -->
-        <TextBlock Grid.Row="3" Text="Способ 2: Либо скопируйте ячейки из таблицы и вставьте сюда текст:" FontSize="12" Foreground="#CBD5E1" Margin="0,4,0,4" />
-        <TextBox x:Name="TxtDirectData" Grid.Row="3" Margin="0,24,0,0"
+        <TextBlock Grid.Row="4" Text="Способ 2: Либо скопируйте ячейки из таблицы и вставьте сюда текст:" FontSize="12" Foreground="#CBD5E1" Margin="0,4,0,4" />
+        <TextBox x:Name="TxtDirectData" Grid.Row="4" Margin="0,24,0,0"
                  Background="#1E293B" Foreground="#F8FAFC" BorderBrush="#334155"
                  AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="6" />
 
         <!-- Статус ошибки/сообщения -->
-        <TextBlock x:Name="TxtError" Grid.Row="4" Text="" Foreground="#F87171" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,8" Visibility="Collapsed" />
+        <TextBlock x:Name="TxtError" Grid.Row="5" Text="" Foreground="#F87171" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,8" Visibility="Collapsed" />
 
         <!-- Кнопки действий -->
-        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
             <Button Content="Применить вставленный текст" Height="32" Padding="12,0" Margin="0,0,8,0"
                     Background="#059669" Foreground="White" BorderThickness="0" FontWeight="SemiBold"
                     Click="BtnApplyDirectText_Click" />

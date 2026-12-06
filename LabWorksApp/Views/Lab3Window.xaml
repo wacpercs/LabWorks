@@ -1,0 +1,266 @@
+<Window x:Class="LabWorksApp.Views.Lab3Window"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:components="clr-namespace:LabWorksApp.Views.Components"
+        Title="Лабораторная работа №3 — Метод наименьших квадратов (МНК)" 
+        Height="860" Width="1280" MinHeight="700" MinWidth="1040"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F172A" Foreground="#F8FAFC">
+
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#1E293B" />
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="BorderBrush" Value="#475569" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="5,3" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- MenuStrip (WPF Menu) -->
+            <RowDefinition Height="Auto" /> <!-- Генератор случайных (X, Y), CheckBox выбора моделей, кнопки -->
+            <RowDefinition Height="*" />    <!-- Основная область: таблица слева, график + формулы справа -->
+            <RowDefinition Height="Auto" /> <!-- Строка состояния -->
+        </Grid.RowDefinitions>
+
+        <!-- 1. MenuStrip (WPF Menu) -->
+        <Menu Grid.Row="0" Background="#1E293B" Foreground="#F8FAFC" Padding="4,2" BorderBrush="#334155" BorderThickness="0,0,0,1">
+            <MenuItem Header="_Файл" Foreground="#F8FAFC">
+                <MenuItem Header="Загрузить (X, Y) из _Excel (.xlsx, .csv)..." Click="MenuLoadExcel_Click" Foreground="#0F172A" />
+                <MenuItem Header="Загрузить (X, Y) из _Google Таблицы..." Click="MenuLoadGoogleSheets_Click" Foreground="#0F172A" />
+                <MenuItem Header="Вставить точки из буфера обмена" Click="MenuPasteClipboard_Click" Foreground="#0F172A" />
+                <Separator />
+                <MenuItem Header="_Экспорт отчёта (формулы и значения) в CSV..." Click="MenuExport_Click" Foreground="#0F172A" />
+                <Separator />
+                <MenuItem Header="_Закрыть окно" Click="MenuClose_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Действия" Foreground="#F8FAFC">
+                <MenuItem Header="_Рассчитать (МНК n=1 и n=2)" Click="BtnCalculate_Click" Foreground="#0F172A" FontWeight="Bold" />
+                <MenuItem Header="_Построить график точек" Click="BtnPlotPoints_Click" Foreground="#0F172A" />
+                <MenuItem Header="_Сгенерировать случайные (X, Y)" Click="BtnGenerate_Click" Foreground="#0F172A" />
+                <Separator />
+                <MenuItem Header="_Добавить точку" Click="BtnAddRow_Click" Foreground="#0F172A" />
+                <MenuItem Header="_Очистить всё" Click="BtnClear_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Примеры наборов" Foreground="#F8FAFC">
+                <MenuItem Header="Линейный тренд (y ≈ 2x + 1, 7 точек)" Click="MenuExampleLinear_Click" Foreground="#0F172A" />
+                <MenuItem Header="Параболический тренд (y ≈ 0.5x² - 2x + 3, 9 точек)" Click="MenuExampleQuadratic_Click" Foreground="#0F172A" />
+                <MenuItem Header="Экспериментальные данные (10 точек)" Click="MenuExampleExperiment_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Справка" Foreground="#F8FAFC">
+                <MenuItem Header="Задание к лабораторной работе №3" Click="MenuHelpTask_Click" Foreground="#0F172A" />
+                <MenuItem Header="Теория: метод наименьших квадратов" Click="MenuHelpTheory_Click" Foreground="#0F172A" />
+            </MenuItem>
+        </Menu>
+
+        <!-- 2. Панель генератора случайных (X, Y), выбора моделей и быстрых кнопок -->
+        <Border Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="0,0,0,1" Padding="14,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Верхний ряд: диапазоны X и Y, n= и кнопки -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Генератор случайных X, Y -->
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="ГЕНЕРАТОР СЛУЧАЙНЫХ ТОЧЕК (X, Y):" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,4" />
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="X от:" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
+                            <TextBox x:Name="TxtXMin" Width="52" Text="-10" ToolTip="Нижняя граница X" Margin="0,0,6,0" />
+                            <TextBlock Text="до:" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
+                            <TextBox x:Name="TxtXMax" Width="52" Text="10" ToolTip="Верхняя граница X" Margin="0,0,14,0" />
+
+                            <TextBlock Text="Y от:" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
+                            <TextBox x:Name="TxtYMin" Width="52" Text="-20" ToolTip="Нижняя граница Y" Margin="0,0,6,0" />
+                            <TextBlock Text="до:" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
+                            <TextBox x:Name="TxtYMax" Width="52" Text="50" ToolTip="Верхняя граница Y" Margin="0,0,14,0" />
+
+                            <TextBlock Text="n =" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" FontWeight="SemiBold" />
+                            <TextBox x:Name="TxtCountN" Width="50" Text="12" ToolTip="Количество случайных точек n" Margin="0,0,10,0" />
+
+                            <Button x:Name="BtnGenerate" Content="🎲 Сгенерировать X, Y" Background="#7C3AED" Foreground="White"
+                                    BorderThickness="0" Padding="10,5" FontWeight="SemiBold" Click="BtnGenerate_Click" Cursor="Hand"
+                                    ToolTip="Сгенерировать n независимых случайных пар (X, Y) в заданных пределах" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- Кнопки действий справа -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button x:Name="BtnCalculate" Content="▶ Рассчитать" Background="#10B981" Foreground="White"
+                                FontWeight="Bold" Padding="14,6" Margin="0,0,8,0" BorderThickness="0"
+                                Click="BtnCalculate_Click" Cursor="Hand" />
+                        <Button x:Name="BtnPlotPoints" Content="📈 Точки" Background="#2563EB" Foreground="White"
+                                FontWeight="SemiBold" Padding="10,6" Margin="0,0,8,0" BorderThickness="0"
+                                Click="BtnPlotPoints_Click" Cursor="Hand" />
+                        <Button x:Name="BtnClear" Content="⏹ Очистить" Background="#334155" Foreground="#F8FAFC"
+                                Padding="10,6" BorderThickness="0" Click="BtnClear_Click" Cursor="Hand" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Нижний ряд: CheckBox выбора линейной и квадратичной аппроксимации -->
+                <WrapPanel Grid.Row="1" Margin="0,10,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="АППРОКСИМАЦИЯ (CheckBox):" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,12,0" />
+
+                    <CheckBox x:Name="ChkLinear" Content="Линейная (n = 1: a₁x + a₀)" IsChecked="True"
+                              Foreground="#A7F3D0" FontWeight="SemiBold" Margin="0,0,18,0" Click="ChkModelOption_Click" />
+
+                    <CheckBox x:Name="ChkQuadratic" Content="Квадратичная (n = 2: a₂x² + a₁x + a₀)" IsChecked="True"
+                              Foreground="#FDE68A" FontWeight="SemiBold" Margin="0,0,18,0" Click="ChkModelOption_Click" />
+
+                    <CheckBox x:Name="ChkShowResiduals" Content="Показать отклонения (невязки) на графике" IsChecked="False"
+                              Foreground="#CBD5E1" Click="ChkResiduals_Click" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- 3. Основная рабочая область -->
+        <Grid Grid.Row="2" Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="460" MinWidth="330" MaxWidth="620" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Левая часть: DataGrid ручного ввода точек и вычисленных значений f1(x), f2(x) -->
+            <Border Grid.Column="0" Background="#1E293B" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                        <TextBlock Text="ТАБЛИЦА ТОЧЕК И ЗНАЧЕНИЙ" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtPointsCount" Text="Точек: 0" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="+ Точка" Background="#0284C7" Foreground="White" BorderThickness="0" Padding="8,4"
+                                FontSize="11" FontWeight="SemiBold" Margin="0,0,6,0" Click="BtnAddRow_Click" Cursor="Hand" />
+                        <Button Content="− Удалить строку" Background="#334155" Foreground="#F8FAFC" BorderThickness="0" Padding="8,4"
+                                FontSize="11" Margin="0,0,10,0" Click="BtnRemoveRow_Click" Cursor="Hand" />
+                        <TextBlock Text="Редактируйте X и Y в ячейках (точка или запятая)" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <DataGrid x:Name="GridPoints" Grid.Row="2" AutoGenerateColumns="False"
+                              CanUserAddRows="True" CanUserDeleteRows="True"
+                              Background="#0F172A" Foreground="#F8FAFC"
+                              RowBackground="#1E293B" AlternatingRowBackground="#182234"
+                              BorderBrush="#334155" GridLinesVisibility="All"
+                              HorizontalGridLinesBrush="#334155" VerticalGridLinesBrush="#334155"
+                              HeadersVisibility="Column" SelectionMode="Single"
+                              CellEditEnding="GridPoints_CellEditEnding"
+                              AddingNewItem="GridPoints_AddingNewItem">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="№" Binding="{Binding Index}" Width="38" IsReadOnly="True" FontWeight="Bold" />
+                            <DataGridTextColumn Header="X" Binding="{Binding X, UpdateSourceTrigger=LostFocus}" Width="62" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Y" Binding="{Binding Y, UpdateSourceTrigger=LostFocus}" Width="62" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="f₁(x)" Binding="{Binding FormattedLinearY}" Width="*" IsReadOnly="True" />
+                            <DataGridTextColumn Header="Δ₁" Binding="{Binding FormattedLinearErr}" Width="60" IsReadOnly="True" />
+                            <DataGridTextColumn Header="f₂(x)" Binding="{Binding FormattedQuadY}" Width="*" IsReadOnly="True" />
+                            <DataGridTextColumn Header="Δ₂" Binding="{Binding FormattedQuadErr}" Width="60" IsReadOnly="True" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="6" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+            <!-- Правая часть: График (вверху) + Формулы, коэффициенты, метрики и прогноз x* (внизу) -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="260" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <components:LeastSquaresPlotCanvas x:Name="PlotControl" Grid.Row="0" Margin="0,0,0,10" />
+
+                <!-- Нижний блок результатов: Линейная, Квадратичная, Прогноз x* -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="0.9*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Карточка 1: Линейная (n = 1) -->
+                    <Border Grid.Column="0" Background="#1E293B" CornerRadius="8" BorderBrush="#10B981" BorderThickness="1.5" Padding="10" Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="ЛИНЕЙНАЯ (n = 1)" FontSize="11" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtLinearFormula" Text="—" IsReadOnly="True" FontSize="12" FontWeight="Bold"
+                                     Background="#0F172A" Foreground="#A7F3D0" BorderBrush="#334155" Margin="0,0,0,6"
+                                     ToolTip="Формула линейной аппроксимации (можно выделить и скопировать)" />
+                            <TextBlock x:Name="TxtLinearCoeffs" Text="a₀ = — | a₁ = —" FontSize="11" Foreground="#CBD5E1" Margin="0,0,0,3" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TxtLinearMetrics" Text="SSE: — | СКО: — | R²: —" FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Карточка 2: Квадратичная (n = 2) -->
+                    <Border Grid.Column="1" Background="#1E293B" CornerRadius="8" BorderBrush="#F59E0B" BorderThickness="1.5" Padding="10" Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="КВАДРАТИЧНАЯ (n = 2)" FontSize="11" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtQuadFormula" Text="—" IsReadOnly="True" FontSize="12" FontWeight="Bold"
+                                     Background="#0F172A" Foreground="#FDE68A" BorderBrush="#334155" Margin="0,0,0,6"
+                                     ToolTip="Формула квадратичной аппроксимации (можно выделить и скопировать)" />
+                            <TextBlock x:Name="TxtQuadCoeffs" Text="a₀ = — | a₁ = — | a₂ = —" FontSize="11" Foreground="#CBD5E1" Margin="0,0,0,3" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TxtQuadMetrics" Text="SSE: — | СКО: — | R²: —" FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Карточка 3: Значение функции в произвольной точке x* -->
+                    <Border Grid.Column="2" Background="#1E293B" CornerRadius="8" BorderBrush="#A855F7" BorderThickness="1.5" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="ЗНАЧЕНИЕ В ТОЧКЕ x*" FontSize="11" FontWeight="Bold" Foreground="#C084FC" Margin="0,0,0,4" />
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="x* =" VerticalAlignment="Center" FontSize="12" Margin="0,0,4,0" />
+                                <TextBox x:Name="TxtPredictX" Grid.Column="1" Text="2.5" FontSize="12" ToolTip="Введите x для расчёта прогноза по формулам" />
+                                <Button Grid.Column="2" Content="Найти" Background="#9333EA" Foreground="White" BorderThickness="0"
+                                        Padding="8,4" Margin="6,0,0,0" FontSize="11" FontWeight="SemiBold" Click="BtnPredict_Click" Cursor="Hand" />
+                            </Grid>
+                            <TextBlock x:Name="TxtPredictLinear" Text="f₁(x*) = —" FontSize="11" FontWeight="SemiBold" Foreground="#A7F3D0" Margin="0,0,0,2" />
+                            <TextBlock x:Name="TxtPredictQuad" Text="f₂(x*) = —" FontSize="11" FontWeight="SemiBold" Foreground="#FDE68A" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- 4. Строка состояния -->
+        <StatusBar Grid.Row="3" Background="#0F172A" Foreground="#94A3B8" BorderBrush="#334155" BorderThickness="0,1,0,0" Padding="6,3">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusMessage" Text="Готово к работе. Введите точки вручную, импортируйте файл или сгенерируйте случайные (X, Y)." FontSize="11" />
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
