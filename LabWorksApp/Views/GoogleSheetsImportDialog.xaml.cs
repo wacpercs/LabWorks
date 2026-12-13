@@ -3,27 +3,46 @@ using LabWorksApp.Services;
 
 namespace LabWorksApp.Views;
 
+public enum GoogleImportMode
+{
+    IntegerArray,
+    PointPairs,
+    SlaeMatrix
+}
+
 public partial class GoogleSheetsImportDialog : Window
 {
     private readonly DataImportService _importService = new();
-    private readonly bool _pointsMode;
+    private readonly GoogleImportMode _mode;
 
     public int[]? ResultNumbers { get; private set; }
     public List<(double X, double Y)>? ResultPoints { get; private set; }
+    public (double[,] A, double[] B)? ResultSlae { get; private set; }
 
-    public GoogleSheetsImportDialog() : this(false)
+    public GoogleSheetsImportDialog() : this(GoogleImportMode.IntegerArray)
     {
     }
 
     public GoogleSheetsImportDialog(bool pointsMode)
+        : this(pointsMode ? GoogleImportMode.PointPairs : GoogleImportMode.IntegerArray)
+    {
+    }
+
+    public GoogleSheetsImportDialog(GoogleImportMode mode)
     {
         InitializeComponent();
-        _pointsMode = pointsMode;
+        _mode = mode;
 
-        if (_pointsMode)
+        if (_mode == GoogleImportMode.PointPairs)
         {
             TxtDialogHeader.Text = "Загрузка координат (X, Y) из Google Таблицы";
             TxtDialogHint.Text = "Ожидаются два столбца в каждой строке: первый столбец — X, второй — Y (вещественные числа).";
+            TxtDialogHint.Visibility = Visibility.Visible;
+        }
+        else if (_mode == GoogleImportMode.SlaeMatrix)
+        {
+            TxtDialogHeader.Text = "Загрузка матрицы СЛАУ [A | B] из Google Таблицы";
+            TxtDialogHint.Text = "Ожидается N строк (2..50), в каждой строке N коэффициентов матрицы A и последний столбец B (всего N+1 чисел).";
             TxtDialogHint.Visibility = Visibility.Visible;
         }
     }
@@ -44,25 +63,35 @@ public partial class GoogleSheetsImportDialog : Window
             IsEnabled = false;
             Cursor = System.Windows.Input.Cursors.Wait;
 
-            if (_pointsMode)
+            switch (_mode)
             {
-                var points = await _importService.ImportPointsFromGoogleSheetsAsync(url);
-                if (points.Count == 0)
+                case GoogleImportMode.PointPairs:
                 {
-                    ShowError("Не удалось обнаружить пары координат (X, Y) в таблице.");
-                    return;
+                    var points = await _importService.ImportPointsFromGoogleSheetsAsync(url);
+                    if (points.Count == 0)
+                    {
+                        ShowError("Не удалось обнаружить пары координат (X, Y) в таблице.");
+                        return;
+                    }
+                    ResultPoints = points;
+                    break;
                 }
-                ResultPoints = points;
-            }
-            else
-            {
-                var numbers = await _importService.ImportFromGoogleSheetsAsync(url);
-                if (numbers.Length == 0)
+                case GoogleImportMode.SlaeMatrix:
                 {
-                    ShowError("Не удалось обнаружить числа в таблице.");
-                    return;
+                    ResultSlae = await _importService.ImportSlaeFromGoogleSheetsAsync(url);
+                    break;
                 }
-                ResultNumbers = numbers;
+                default:
+                {
+                    var numbers = await _importService.ImportFromGoogleSheetsAsync(url);
+                    if (numbers.Length == 0)
+                    {
+                        ShowError("Не удалось обнаружить числа в таблице.");
+                        return;
+                    }
+                    ResultNumbers = numbers;
+                    break;
+                }
             }
 
             DialogResult = true;
@@ -92,25 +121,35 @@ public partial class GoogleSheetsImportDialog : Window
 
         try
         {
-            if (_pointsMode)
+            switch (_mode)
             {
-                var points = _importService.ImportPointsFromDelimitedText(text);
-                if (points.Count == 0)
+                case GoogleImportMode.PointPairs:
                 {
-                    ShowError("В тексте не найдено пар координат (X, Y). Укажите два числа в строке (например: 1.5; 3.2).");
-                    return;
+                    var points = _importService.ImportPointsFromDelimitedText(text);
+                    if (points.Count == 0)
+                    {
+                        ShowError("В тексте не найдено пар координат (X, Y). Укажите два числа в строке (например: 1.5; 3.2).");
+                        return;
+                    }
+                    ResultPoints = points;
+                    break;
                 }
-                ResultPoints = points;
-            }
-            else
-            {
-                var numbers = _importService.ImportFromDelimitedText(text);
-                if (numbers.Length == 0)
+                case GoogleImportMode.SlaeMatrix:
                 {
-                    ShowError("В тексте не найдено корректных целых чисел.");
-                    return;
+                    ResultSlae = _importService.ImportSlaeFromDelimitedText(text);
+                    break;
                 }
-                ResultNumbers = numbers;
+                default:
+                {
+                    var numbers = _importService.ImportFromDelimitedText(text);
+                    if (numbers.Length == 0)
+                    {
+                        ShowError("В тексте не найдено корректных целых чисел.");
+                        return;
+                    }
+                    ResultNumbers = numbers;
+                    break;
+                }
             }
 
             DialogResult = true;

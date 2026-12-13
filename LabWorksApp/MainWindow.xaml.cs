@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private void BtnOpenLab3_Click(object sender, RoutedEventArgs e) => OpenLab3();
     private void BtnOpenLab4_Click(object sender, RoutedEventArgs e) => OpenLab4();
     private void BtnOpenLab5_Click(object sender, RoutedEventArgs e) => OpenLab5();
+    private void BtnOpenLab6_Click(object sender, RoutedEventArgs e) => OpenLab6();
     private void BtnOpenLab7_Click(object sender, RoutedEventArgs e) => OpenLab7();
 
     private void BtnOpenSelectedLab_Click(object sender, RoutedEventArgs e)
@@ -37,6 +38,9 @@ public partial class MainWindow : Window
                 OpenLab5();
                 break;
             case 5:
+                OpenLab6();
+                break;
+            case 6:
                 OpenLab7();
                 break;
             default:
@@ -50,5 +54,6 @@ public partial class MainWindow : Window
     private void OpenLab3() => new Lab3Window().Show();
     private void OpenLab4() => new Lab4Window().Show();
     private void OpenLab5() => new Lab5Window().Show();
+    private void OpenLab6() => new Lab6Window().Show();
     private void OpenLab7() => new Lab7Window().Show();
 }

@@ -1,0 +1,280 @@
+<Window x:Class="LabWorksApp.Views.Lab6Window"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Лабораторная работа №6 — Методы решения СЛАУ (Гаусс, Жордан–Гаусс, Крамер)" 
+        Height="860" Width="1280" MinHeight="700" MinWidth="1040"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F172A" Foreground="#F8FAFC">
+
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#1E293B" />
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="BorderBrush" Value="#475569" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="5,3" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- MenuStrip (WPF Menu) -->
+            <RowDefinition Height="Auto" /> <!-- Настройки N, форма СЛАУ, генератор, CheckBox методов -->
+            <RowDefinition Height="*" />    <!-- Матрица [A|B] слева, результаты и вектор X справа -->
+            <RowDefinition Height="Auto" /> <!-- Строка состояния -->
+        </Grid.RowDefinitions>
+
+        <!-- 1. MenuStrip (WPF Menu) -->
+        <Menu x:Name="MainMenuStrip" Grid.Row="0" Background="#1E293B" Foreground="#F8FAFC" Padding="4,2" BorderBrush="#334155" BorderThickness="0,0,0,1">
+            <MenuItem Header="_Файл" Foreground="#F8FAFC">
+                <MenuItem Header="Загрузить [A | B] из _Excel (.xlsx, .csv)..." Click="MenuLoadExcel_Click" Foreground="#0F172A" />
+                <MenuItem Header="Загрузить [A | B] из _Google Таблицы..." Click="MenuLoadGoogleSheets_Click" Foreground="#0F172A" />
+                <MenuItem Header="Вставить матрицу [A | B] из буфера обмена" Click="MenuPasteClipboard_Click" Foreground="#0F172A" />
+                <Separator />
+                <MenuItem Header="_Экспорт (A, B, X) в новый файл Excel (.xlsx)..." Click="MenuExportNewExcel_Click" Foreground="#0F172A" />
+                <MenuItem Header="_Добавить (A, B, X) на новый лист существующего Excel (.xlsx)..." Click="MenuExportAppendSheet_Click" Foreground="#0F172A" />
+                <MenuItem Header="Экспорт для Google Таблиц (буфер + новый лист)..." Click="MenuExportGoogleSheets_Click" Foreground="#0F172A" />
+                <Separator />
+                <MenuItem Header="_Закрыть окно" Click="MenuClose_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Действия" Foreground="#F8FAFC">
+                <MenuItem Header="_Рассчитать СЛАУ (последовательно, асинхронно)" Click="BtnCalculate_Click" Foreground="#0F172A" FontWeight="Bold" />
+                <MenuItem Header="_Сгенерировать случайную матрицу A и B" Click="BtnGenerate_Click" Foreground="#0F172A" />
+                <MenuItem Header="_Применить размерность N" Click="BtnApplySize_Click" Foreground="#0F172A" />
+                <Separator />
+                <MenuItem Header="_Очистить матрицу (заполнить нулями)" Click="BtnClear_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Примеры СЛАУ" Foreground="#F8FAFC">
+                <MenuItem Header="Система 3×3 (точное решение X = [2, -1, 3])" Click="MenuExample3x3_Click" Foreground="#0F172A" />
+                <MenuItem Header="Система 4×4 с нулями на диагонали" Click="MenuExample4x4_Click" Foreground="#0F172A" />
+                <MenuItem Header="Случайная система 10×10 (сравнение времени)" Click="MenuExample10x10_Click" Foreground="#0F172A" />
+                <MenuItem Header="Вырожденная матрица 3×3 (det(A) = 0)" Click="MenuExampleSingular_Click" Foreground="#0F172A" />
+            </MenuItem>
+
+            <MenuItem Header="_Справка" Foreground="#F8FAFC">
+                <MenuItem Header="Задание к лабораторной работе №6" Click="MenuHelpTask_Click" Foreground="#0F172A" />
+                <MenuItem Header="Теория: Гаусс, Жордан–Гаусс, Крамер" Click="MenuHelpTheory_Click" Foreground="#0F172A" />
+            </MenuItem>
+        </Menu>
+
+        <!-- 2. Панель параметров, генератора и выбора методов -->
+        <Border Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="0,0,0,1" Padding="14,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Верхний ряд: N, форма СЛАУ, генератор, кнопки -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Размер N и форма -->
+                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                        <TextBlock Text="РАЗМЕР МАТРИЦЫ (2..50) И ФОРМА:" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="N =" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" FontWeight="SemiBold" />
+                            <TextBox x:Name="TxtDimensionN" Width="46" Text="3" ToolTip="Размер квадратной матрицы от 2 до 50" Margin="0,0,6,0" />
+                            <Button x:Name="BtnApplySize" Content="Задать N" Background="#334155" Foreground="White" BorderThickness="0"
+                                    Padding="8,5" FontSize="11" Margin="0,0,14,0" Click="BtnApplySize_Click" Cursor="Hand" />
+
+                            <RadioButton x:Name="RadioFormAxPlusB" GroupName="SlaeForm" Content="A·X + B = 0" IsChecked="True"
+                                         Foreground="#38BDF8" FontWeight="SemiBold" Margin="0,0,10,0" Click="RadioForm_Click" />
+                            <RadioButton x:Name="RadioFormAxEqualsB" GroupName="SlaeForm" Content="A·X = B"
+                                         Foreground="#CBD5E1" Click="RadioForm_Click" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Генератор случайных коэффициентов -->
+                    <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                        <TextBlock Text="ГЕНЕРАТОР КОЭФФИЦИЕНТОВ A И B:" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="от:" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
+                            <TextBox x:Name="TxtGenMin" Width="48" Text="-15" Margin="0,0,6,0" />
+                            <TextBlock Text="до:" VerticalAlignment="Center" Margin="0,0,4,0" FontSize="12" />
+                            <TextBox x:Name="TxtGenMax" Width="48" Text="15" Margin="0,0,10,0" />
+                            <CheckBox x:Name="ChkIntegersOnly" Content="Целые" IsChecked="True" Margin="0,0,10,0" />
+                            <Button x:Name="BtnGenerate" Content="🎲 Сгенерировать" Background="#7C3AED" Foreground="White"
+                                    BorderThickness="0" Padding="10,5" FontWeight="SemiBold" Click="BtnGenerate_Click" Cursor="Hand" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Кнопки действий -->
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button x:Name="BtnCalculate" Content="▶ Рассчитать" Background="#10B981" Foreground="White"
+                                FontWeight="Bold" Padding="14,6" Margin="0,0,8,0" BorderThickness="0"
+                                Click="BtnCalculate_Click" Cursor="Hand" />
+                        <Button x:Name="BtnClear" Content="⏹ Очистить" Background="#334155" Foreground="#F8FAFC"
+                                Padding="10,6" BorderThickness="0" Click="BtnClear_Click" Cursor="Hand" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Нижний ряд: CheckBox выбора методов СЛАУ -->
+                <WrapPanel Grid.Row="1" Margin="0,10,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="МЕТОДЫ РЕШЕНИЯ СЛАУ (CheckBox):" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,12,0" />
+
+                    <CheckBox x:Name="ChkAll" Content="Выбрать все" IsChecked="True" FontWeight="Bold" Foreground="#38BDF8"
+                              Margin="0,0,18,0" Click="ChkAll_Click" />
+
+                    <CheckBox x:Name="ChkGauss" Content="Метод Гаусса" IsChecked="True"
+                              Margin="0,0,18,0" Click="ChkMethod_Click" />
+
+                    <CheckBox x:Name="ChkGaussJordan" Content="Метод Жордана — Гаусса" IsChecked="True"
+                              Margin="0,0,18,0" Click="ChkMethod_Click" />
+
+                    <CheckBox x:Name="ChkCramer" Content="Метод Крамера" IsChecked="True"
+                              Margin="0,0,18,0" Click="ChkMethod_Click" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- 3. Рабочая область: матрица [A|B] слева и вектор X + метрики справа -->
+        <Grid Grid.Row="2" Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.25*" MinWidth="400" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MinWidth="380" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Левая часть: DataGrid матрицы A (NxN) и вектора B -->
+            <Border Grid.Column="0" Background="#1E293B" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock Text="ВВОД МАТРИЦЫ A (N×N) И ВЕКТОРА B" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtMatrixMeta" Text="Размер: 3 × 3 | A·X + B = 0" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <DataGrid x:Name="GridMatrix" Grid.Row="1"
+                              AutoGenerateColumns="True"
+                              CanUserAddRows="False" CanUserDeleteRows="False"
+                              CanUserSortColumns="False" CanUserReorderColumns="False"
+                              SelectionUnit="Cell"
+                              Background="#0F172A" Foreground="#F8FAFC"
+                              RowBackground="#1E293B" AlternatingRowBackground="#182234"
+                              BorderBrush="#334155" GridLinesVisibility="All"
+                              HorizontalGridLinesBrush="#334155" VerticalGridLinesBrush="#334155"
+                              HeadersVisibility="Column"
+                              AutoGeneratingColumn="GridMatrix_AutoGeneratingColumn"
+                              CellEditEnding="GridMatrix_CellEditEnding" />
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="6" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+            <!-- Правая часть: Сводка времени, сравнение методов, вектор X1..Xn -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="148" MinHeight="110" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Блок общего времени и сводки X1=, Xn= -->
+                <Border Grid.Row="0" Background="#1E293B" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="СВОДКА ВРЕМЕНИ И РЕШЕНИЯ" FontSize="11" FontWeight="Bold" Foreground="#10B981" />
+                            <TextBlock x:Name="TxtTotalTiming" Text="Время расчёта: — | CPU: —" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <TextBlock Text="Быстрый просмотр (X1 .. Xn):" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,3" />
+                        <TextBox x:Name="TxtEndpointsSummary" Text="—" IsReadOnly="True" FontSize="12" FontWeight="SemiBold"
+                                 Background="#0F172A" Foreground="#A7F3D0" BorderBrush="#334155"
+                                 ToolTip="Значения первого и последнего неизвестного (можно выделить и скопировать)" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Таблица сравнения выбранных методов -->
+                <Border Grid.Row="1" Background="#1E293B" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" Padding="10" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="РЕЗУЛЬТАТЫ И ВРЕМЯ ПО МЕТОДАМ (последовательный расчёт)" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6" />
+                        <DataGrid x:Name="GridMethodStats" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                                  Background="#0F172A" Foreground="#F8FAFC"
+                                  RowBackground="#1E293B" AlternatingRowBackground="#182234"
+                                  BorderBrush="#334155" GridLinesVisibility="All"
+                                  HorizontalGridLinesBrush="#334155" VerticalGridLinesBrush="#334155"
+                                  HeadersVisibility="Column" SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Метод" Binding="{Binding MethodName}" Width="1.45*" FontWeight="SemiBold" />
+                                <DataGridTextColumn Header="Время" Binding="{Binding FormattedTime}" Width="78" FontWeight="Bold" />
+                                <DataGridTextColumn Header="CPU время" Binding="{Binding FormattedCpuTime}" Width="82" />
+                                <DataGridTextColumn Header="det(A)" Binding="{Binding FormattedDeterminant}" Width="80" />
+                                <DataGridTextColumn Header="Невязка" Binding="{Binding FormattedResidual}" Width="75" />
+                                <DataGridTextColumn Header="Статус" Binding="{Binding FormattedStatus}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <!-- Таблица полученного вектора X (X1 .. Xn) -->
+                <Border Grid.Row="2" Background="#1E293B" CornerRadius="8" BorderBrush="#334155" BorderThickness="1" Padding="10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <TextBlock Text="ВЕКТОР РЕШЕНИЙ X (X1 .. Xn)" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" />
+                            <TextBlock x:Name="TxtSolutionCount" Text="Переменных: 0" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <DataGrid x:Name="GridSolutionX" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                                  Background="#0F172A" Foreground="#F8FAFC"
+                                  RowBackground="#1E293B" AlternatingRowBackground="#182234"
+                                  BorderBrush="#334155" GridLinesVisibility="All"
+                                  HorizontalGridLinesBrush="#334155" VerticalGridLinesBrush="#334155"
+                                  HeadersVisibility="Column" SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Координата" Binding="{Binding UnknownName}" Width="85" FontWeight="Bold" />
+                                <DataGridTextColumn Header="Гаусс" Binding="{Binding GaussValue}" Width="*" />
+                                <DataGridTextColumn Header="Жордан — Гаусс" Binding="{Binding GaussJordanValue}" Width="*" />
+                                <DataGridTextColumn Header="Крамер" Binding="{Binding CramerValue}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- 4. Строка состояния -->
+        <StatusBar Grid.Row="3" Background="#0F172A" Foreground="#94A3B8" BorderBrush="#334155" BorderThickness="0,1,0,0" Padding="6,3">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusMessage" Text="Готово к работе. Задайте размер матрицы N (2..50), введите данные или сгенерируйте систему." FontSize="11" />
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>

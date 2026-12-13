@@ -403,4 +403,190 @@ public class DataImportService
         return double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out val)
                && !double.IsNaN(val) && !double.IsInfinity(val);
     }
+
+    /// <summary>
+    /// Парсит расширенную матрицу СЛАУ [A | B] (N строк по N+1 чисел, 2 <= N <= 50) из файла (.xlsx, .csv, .txt).
+    /// </summary>
+    public (double[,] A, double[] B) ImportSlaeFromFile(string filePath)
+    {
+        if (!File.Exists(filePath))
+            throw new FileNotFoundException($"Файл '{filePath}' не найден.");
+
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+
+        return ext switch
+        {
+            ".xlsx" => ImportSlaeFromExcel(filePath),
+            ".csv" or ".txt" => ImportSlaeFromDelimitedText(File.ReadAllText(filePath)),
+            _ => throw new NotSupportedException($"Формат файла '{ext}' не поддерживается. Используйте .xlsx, .csv или .txt.")
+        };
+    }
+
+    /// <summary>
+    /// Парсит расширенную матрицу СЛАУ [A | B] построчно с первого листа книги Excel (.xlsx).
+    /// </summary>
+    public (double[,] A, double[] B) ImportSlaeFromExcel(string xlsxPath)
+    {
+        var numericRows = new List<List<double>>();
+
+        using (var zip = ZipFile.OpenRead(xlsxPath))
+        {
+            var sharedStrings = new List<string>();
+            var sstEntry = zip.GetEntry("xl/sharedStrings.xml");
+            if (sstEntry != null)
+            {
+                using var stream = sstEntry.Open();
+                var sstDoc = XDocument.Load(stream);
+                XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+                foreach (var si in sstDoc.Descendants(ns + "si"))
+                {
+                    sharedStrings.Add(si.Value);
+                }
+            }
+
+            var sheetEntry = zip.GetEntry("xl/worksheets/sheet1.xml")
+                ?? zip.Entries.FirstOrDefault(e => e.FullName.StartsWith("xl/worksheets/sheet") && e.FullName.EndsWith(".xml"));
+
+            if (sheetEntry == null)
+                throw new InvalidOperationException("В файле Excel не найден рабочий лист.");
+
+            using var sheetStream = sheetEntry.Open();
+            var doc = XDocument.Load(sheetStream);
+            XNamespace mainNs = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+            foreach (var row in doc.Descendants(mainNs + "row"))
+            {
+                var rowNums = new List<double>();
+                foreach (var c in row.Elements(mainNs + "c"))
+                {
+                    string? type = c.Attribute("t")?.Value;
+                    string? cellText = null;
+
+                    if (type == "inlineStr")
+                    {
+                        cellText = c.Element(mainNs + "is")?.Value;
+                    }
+                    else
+                    {
+                        string? val = c.Element(mainNs + "v")?.Value;
+                        if (string.IsNullOrWhiteSpace(val)) continue;
+
+                        cellText = val;
+                        if (type == "s" && int.TryParse(val, out int sstIdx) && sstIdx >= 0 && sstIdx < sharedStrings.Count)
+                        {
+                            cellText = sharedStrings[sstIdx];
+                        }
+                    }
+
+                    if (TryParseDouble(cellText, out double parsed))
+                    {
+                        rowNums.Add(parsed);
+                    }
+                }
+
+                if (rowNums.Count >= 3)
+                {
+                    numericRows.Add(rowNums);
+                }
+            }
+        }
+
+        return BuildSlaeFromRows(numericRows);
+    }
+
+    /// <summary>
+    /// Загружает расширенную матрицу СЛАУ [A | B] из Google Таблицы по ссылке.
+    /// </summary>
+    public async Task<(double[,] A, double[] B)> ImportSlaeFromGoogleSheetsAsync(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            throw new ArgumentException("Ссылка на Google Таблицу не может быть пустой.");
+
+        string exportUrl = url.Trim();
+        var match = Regex.Match(exportUrl, @"/spreadsheets/d/([a-zA-Z0-9-_]+)");
+        if (match.Success)
+        {
+            string sheetId = match.Groups[1].Value;
+            exportUrl = $"https://docs.google.com/spreadsheets/d/{sheetId}/export?format=csv";
+        }
+        else if (!exportUrl.Contains("format=csv", StringComparison.OrdinalIgnoreCase))
+        {
+            exportUrl = exportUrl.Contains('?') ? $"{exportUrl}&format=csv" : $"{exportUrl}?format=csv";
+        }
+
+        try
+        {
+            using var response = await HttpClient.GetAsync(exportUrl);
+            response.EnsureSuccessStatusCode();
+            string csvContent = await response.Content.ReadAsStringAsync();
+            return ImportSlaeFromDelimitedText(csvContent);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new InvalidOperationException($"Ошибка загрузки Google Таблицы: {ex.Message}. Убедитесь, что доступ открыт по ссылке.", ex);
+        }
+    }
+
+    /// <summary>
+    /// Парсит расширенную матрицу СЛАУ [A | B] из текста (CSV, TSV, пробелы).
+    /// </summary>
+    public (double[,] A, double[] B) ImportSlaeFromDelimitedText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            throw new InvalidOperationException("Входной текст пуст.");
+
+        var lines = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries);
+        var numericRows = new List<List<double>>();
+
+        foreach (var line in lines)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var tokens = SplitPointLine(line);
+            var rowNums = new List<double>();
+            foreach (var token in tokens)
+            {
+                if (TryParseDouble(token, out double val))
+                {
+                    rowNums.Add(val);
+                }
+            }
+
+            if (rowNums.Count >= 3)
+            {
+                numericRows.Add(rowNums);
+            }
+        }
+
+        return BuildSlaeFromRows(numericRows);
+    }
+
+    private static (double[,] A, double[] B) BuildSlaeFromRows(List<List<double>> numericRows)
+    {
+        if (numericRows.Count < 2 || numericRows.Count > 50)
+        {
+            throw new InvalidOperationException(
+                $"Число строк матрицы N должно быть от 2 до 50 (найдено числовых строк: {numericRows.Count}). Каждая строка должна содержать N коэффициентов матрицы A и свободный член B.");
+        }
+
+        int n = numericRows.Count;
+        var a = new double[n, n];
+        var b = new double[n];
+
+        for (int i = 0; i < n; i++)
+        {
+            if (numericRows[i].Count < n + 1)
+            {
+                throw new InvalidOperationException(
+                    $"В строке {i + 1} найдено {numericRows[i].Count} чисел, а для матрицы {n}x{n} + вектор B требуется не менее {n + 1} чисел.");
+            }
+
+            for (int j = 0; j < n; j++)
+            {
+                a[i, j] = numericRows[i][j];
+            }
+            b[i] = numericRows[i][n];
+        }
+
+        return (a, b);
+    }
 }

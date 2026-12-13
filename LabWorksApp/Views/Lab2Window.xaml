@@ -27,14 +27,6 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Margin" Value="0,0,14,0" />
         </Style>
-
-        <Style TargetType="TabItem">
-            <Setter Property="Background" Value="#1E293B" />
-            <Setter Property="Foreground" Value="#94A3B8" />
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
     </Window.Resources>
 
     <Grid>
