@@ -28,14 +28,15 @@ public class MathExpressionParser
         if (string.IsNullOrWhiteSpace(expression))
             throw new ArgumentException("Формула не может быть пустой.");
 
-        var rawTokens = Tokenize(expression.Trim().ToLowerInvariant());
+        var rawTokens = Tokenize(expression.Trim().ToLowerInvariant(), allowSecondVariable: false);
         var tokens = InsertImplicitMultiplication(rawTokens);
         var rpn = ConvertToRPN(tokens);
+        ValidateRpnStructure(rpn);
 
         // Проверяем валидность пробным вычислением
         try
         {
-            EvaluateRPN(rpn, 1.0);
+            EvaluateRPN(rpn, 1.0, 0.0);
         }
         catch (DivideByZeroException)
         {
@@ -46,10 +47,23 @@ public class MathExpressionParser
             throw new ArgumentException($"Ошибка в выражении '{expression}': {ex.Message}", ex);
         }
 
-        return x => EvaluateRPN(rpn, x);
+        return x => EvaluateRPN(rpn, x, 0.0);
     }
 
-    private static List<Token> Tokenize(string expr)
+    public static Func<double, double, double> ParseTwoVariables(string expression)
+    {
+        if (string.IsNullOrWhiteSpace(expression))
+            throw new ArgumentException("Формула функции f(x, y) не может быть пустой.");
+
+        var rawTokens = Tokenize(expression.Trim().ToLowerInvariant(), allowSecondVariable: true);
+        var tokens = InsertImplicitMultiplication(rawTokens);
+        var rpn = ConvertToRPN(tokens);
+        ValidateRpnStructure(rpn);
+
+        return (x, y) => EvaluateRPN(rpn, x, y);
+    }
+
+    private static List<Token> Tokenize(string expr, bool allowSecondVariable)
     {
         var tokens = new List<Token>();
         int i = 0;
@@ -100,9 +114,31 @@ public class MathExpressionParser
                     i++;
 
                 string word = expr[start..i];
-                if (word == "x")
+                if (word == "log" && i + 1 < n && expr[i] == '1' && expr[i + 1] == '0')
+                {
+                    word = "log10";
+                    i += 2;
+                }
+                else if (allowSecondVariable && word == "x" && i < n && (expr[i] == '1' || expr[i] == '2') &&
+                         (i + 1 >= n || (!char.IsDigit(expr[i + 1]) && expr[i + 1] != '.')))
+                {
+                    word = expr[i] == '1' ? "x1" : "x2";
+                    i++;
+                }
+
+                if (word == "x" || (allowSecondVariable && word == "x1"))
                 {
                     tokens.Add(new Token { Type = TokenType.Variable, Text = "x" });
+                }
+                else if (allowSecondVariable && word is "y" or "x2")
+                {
+                    tokens.Add(new Token { Type = TokenType.Variable, Text = "y" });
+                }
+                else if (allowSecondVariable && word == "xy")
+                {
+                    tokens.Add(new Token { Type = TokenType.Variable, Text = "x" });
+                    tokens.Add(new Token { Type = TokenType.Operator, Text = "*", Precedence = 2, RightAssociative = false });
+                    tokens.Add(new Token { Type = TokenType.Variable, Text = "y" });
                 }
                 else if (word == "pi")
                 {
@@ -282,7 +318,41 @@ public class MathExpressionParser
         return output;
     }
 
-    private static double EvaluateRPN(List<Token> rpn, double x)
+    private static void ValidateRpnStructure(List<Token> rpn)
+    {
+        int depth = 0;
+        foreach (var token in rpn)
+        {
+            if (token.Type is TokenType.Number or TokenType.Variable)
+            {
+                depth++;
+            }
+            else if (token.Type == TokenType.Function)
+            {
+                if (depth < 1)
+                    throw new ArgumentException($"Недостаточно аргументов для функции '{token.Text}'.");
+            }
+            else if (token.Type == TokenType.Operator)
+            {
+                if (token.Text == "u-")
+                {
+                    if (depth < 1)
+                        throw new ArgumentException("Ошибка операнда унарного минуса.");
+                }
+                else
+                {
+                    if (depth < 2)
+                        throw new ArgumentException($"Недостаточно операндов для оператора '{token.Text}'.");
+                    depth--;
+                }
+            }
+        }
+
+        if (depth != 1)
+            throw new ArgumentException("Синтаксическая ошибка: неверная структура математического выражения.");
+    }
+
+    private static double EvaluateRPN(List<Token> rpn, double x, double y)
     {
         var stack = new Stack<double>();
 
@@ -294,7 +364,7 @@ public class MathExpressionParser
             }
             else if (token.Type == TokenType.Variable)
             {
-                stack.Push(x);
+                stack.Push(token.Text == "y" ? y : x);
             }
             else if (token.Type == TokenType.Operator)
             {

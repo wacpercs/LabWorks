@@ -32,8 +32,8 @@
 
                 <TextBlock Grid.Column="0" Text="Быстрый выбор лабораторной:" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
                 
-                <ComboBox Grid.Column="1" x:Name="ComboLabSelect" Width="395" Height="32" VerticalContentAlignment="Center"
-                          Background="#0F172A" Foreground="#F8FAFC" SelectedIndex="6">
+                <ComboBox Grid.Column="1" x:Name="ComboLabSelect" Width="405" Height="32" VerticalContentAlignment="Center"
+                          Background="#0F172A" Foreground="#F8FAFC" SelectedIndex="7">
                     <ComboBoxItem Content="Лабораторная работа №1: Численные методы (Дихотомия)" FontWeight="Bold" />
                     <ComboBoxItem Content="Лабораторная работа №2: Метод золотого сечения (экстремумы, корни)" FontWeight="Bold" />
                     <ComboBoxItem Content="Лабораторная работа №3: Метод наименьших квадратов" FontWeight="Bold" />
@@ -41,6 +41,7 @@
                     <ComboBoxItem Content="Лабораторная работа №5: Вычисление определенного интеграла" FontWeight="Bold" />
                     <ComboBoxItem Content="Лабораторная работа №6: Методы решения СЛАУ" FontWeight="Bold" />
                     <ComboBoxItem Content="Лабораторная работа №7: Метод Ньютона (поиск экстремумов)" FontWeight="Bold" />
+                    <ComboBoxItem Content="Лабораторная работа №8: Метод покоординатного спуска" FontWeight="Bold" />
                 </ComboBox>
 
                 <Button Grid.Column="3" Content="Открыть выбранную работу ▶" Height="32" Padding="16,0"
@@ -205,13 +206,35 @@
                                 Click="BtnOpenLab7_Click" Cursor="Hand" />
                     </Grid>
                 </Border>
+
+                <!-- Карточка Лаб 8 (АКТИВНАЯ) -->
+                <Border Background="#1E293B" CornerRadius="8" BorderBrush="#0284C7" BorderThickness="2" Padding="16" Margin="6">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Orientation="Horizontal">
+                            <TextBlock Text="Лабораторная работа №8" FontSize="15" FontWeight="Bold" Foreground="#38BDF8" />
+                            <Border Background="#065F46" CornerRadius="4" Padding="6,2" Margin="8,0,0,0">
+                                <TextBlock Text="ГОТОВА К РАБОТЕ" FontSize="10" FontWeight="Bold" Foreground="#6EE7B7" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Метод покоординатного спуска / подъёма для f(x, y). Выбор стратегии оси (цикл, макс. производная, случайная) и 1D-метода (Золотое сечение, Дихотомия, Ньютон), 2D-тепловая карта изолиний и пошаговая лесенка."
+                                   FontSize="12" Foreground="#CBD5E1" Margin="0,8,0,12" TextWrapping="Wrap" />
+                        <Button Grid.Row="2" Content="Запустить Лабораторную №8 ▶" Background="#0284C7" Foreground="White"
+                                FontWeight="Bold" BorderThickness="0" Padding="14,8" HorizontalAlignment="Left"
+                                Click="BtnOpenLab8_Click" Cursor="Hand" />
+                    </Grid>
+                </Border>
             </UniformGrid>
         </ScrollViewer>
 
         <!-- Подвал -->
         <Border Grid.Row="3" Margin="0,16,0,0" Padding="0,8,0,0" BorderBrush="#334155" BorderThickness="0,1,0,0">
             <Grid>
-                <TextBlock Text="C# WPF (.NET 10) • Лабораторные работы №1–№7" FontSize="11" Foreground="#64748B" />
+                <TextBlock Text="C# WPF (.NET 10) • Лабораторные работы №1–№8" FontSize="11" Foreground="#64748B" />
                 <TextBlock Text="Отказоустойчивость • Высокая точность • Асинхронные расчёты" FontSize="11" Foreground="#64748B" HorizontalAlignment="Right" />
             </Grid>
         </Border>

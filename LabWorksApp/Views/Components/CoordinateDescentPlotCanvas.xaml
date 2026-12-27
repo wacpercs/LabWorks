@@ -1,0 +1,81 @@
+<UserControl x:Class="LabWorksApp.Views.Components.CoordinateDescentPlotCanvas"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="420" d:DesignWidth="700"
+             ClipToBounds="True">
+    <Border Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+        <Grid ClipToBounds="True">
+            <!-- Фоновая тепловая карта поля f(x, y) -->
+            <Image x:Name="HeatmapImage" Stretch="Fill" Opacity="0.72"
+                   RenderOptions.BitmapScalingMode="Linear" IsHitTestVisible="False" />
+
+            <!-- Векторный холст изолиний, осей и ортогональной «лесенки» покоординатного спуска -->
+            <Canvas x:Name="PlotCanvas" ClipToBounds="True" Background="Transparent"
+                    MouseMove="PlotCanvas_MouseMove"
+                    MouseLeave="PlotCanvas_MouseLeave"
+                    MouseLeftButtonDown="PlotCanvas_MouseLeftButtonDown"
+                    MouseRightButtonUp="PlotCanvas_MouseRightButtonUp"
+                    SizeChanged="PlotCanvas_SizeChanged" />
+
+            <!-- Верхние плашки состояния шага и координат курсора (x, y, f(x,y)) -->
+            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,135,0" IsHitTestVisible="False">
+                <Border x:Name="BorderStepOverlay" Background="#1E293B" CornerRadius="4" Padding="8,4" Opacity="0.94"
+                        BorderBrush="#F59E0B" BorderThickness="1" Visibility="Collapsed" Margin="0,0,0,4">
+                    <TextBlock x:Name="TxtStepOverlay" Text="Шаг 1" FontSize="11" Foreground="#FDE68A" FontFamily="Consolas" TextWrapping="Wrap" />
+                </Border>
+
+                <Border x:Name="BorderCursorCoord" HorizontalAlignment="Left" Background="#1E293B" CornerRadius="4"
+                        Padding="6,2" Opacity="0.92" BorderBrush="#475569" BorderThickness="1" Visibility="Collapsed">
+                    <TextBlock x:Name="TxtCursorCoord" Text="x: 0, y: 0, f: 0" FontSize="11" Foreground="#38BDF8" FontFamily="Consolas" />
+                </Border>
+            </StackPanel>
+
+            <!-- Кнопки масштабирования -->
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0" Orientation="Horizontal">
+                <Button Content="➕" Width="28" Height="28" Margin="0,0,4,0" Background="#1E293B" Foreground="White" BorderBrush="#334155"
+                        ToolTip="Приблизить область" Click="BtnZoomIn_Click" />
+                <Button Content="➖" Width="28" Height="28" Margin="0,0,4,0" Background="#1E293B" Foreground="White" BorderBrush="#334155"
+                        ToolTip="Отдалить область" Click="BtnZoomOut_Click" />
+                <Button Content="⟲ Авто" Height="28" Padding="6,0" Background="#1E293B" Foreground="#38BDF8" BorderBrush="#334155"
+                        ToolTip="Автоподбор масштаба под область поиска" Click="BtnFitView_Click" FontSize="11" FontWeight="SemiBold" />
+            </StackPanel>
+
+            <!-- Легенда 2D-карты линий уровня -->
+            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,10,10" Orientation="Horizontal" IsHitTestVisible="False">
+                <Border Background="#1E293B" CornerRadius="4" Padding="8,4" BorderBrush="#334155" BorderThickness="1" Opacity="0.94">
+                    <WrapPanel Orientation="Horizontal">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                            <Rectangle Width="12" Height="2" Fill="#E2E8F0" Opacity="0.7" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBlock Text="Изолинии f(x,y)=c" FontSize="10" Foreground="#CBD5E1" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                            <Rectangle Width="12" Height="2" Fill="#E879F9" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBlock Text="Ось 1D-поиска" FontSize="10" Foreground="#F5D0FE" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                            <Rectangle Width="12" Height="3" Fill="#F59E0B" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBlock Text="Лесенка спуска" FontSize="10" Foreground="#FDE68A" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                            <Ellipse Width="8" Height="8" Fill="#38BDF8" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBlock Text="Старт (x0; y0)" FontSize="10" Foreground="#BAE6FD" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                            <Ellipse Width="8" Height="8" Fill="#10B981" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBlock Text="Экстремум (x*; y*)" FontSize="10" Foreground="#A7F3D0" />
+                        </StackPanel>
+
+                        <TextBlock Text="• ПКМ / 2×ЛКМ — выбрать (x0; y0)" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+                    </WrapPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

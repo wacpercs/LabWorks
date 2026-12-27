@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private void BtnOpenLab5_Click(object sender, RoutedEventArgs e) => OpenLab5();
     private void BtnOpenLab6_Click(object sender, RoutedEventArgs e) => OpenLab6();
     private void BtnOpenLab7_Click(object sender, RoutedEventArgs e) => OpenLab7();
+    private void BtnOpenLab8_Click(object sender, RoutedEventArgs e) => OpenLab8();
 
     private void BtnOpenSelectedLab_Click(object sender, RoutedEventArgs e)
     {
@@ -43,6 +44,9 @@ public partial class MainWindow : Window
             case 6:
                 OpenLab7();
                 break;
+            case 7:
+                OpenLab8();
+                break;
             default:
                 MessageBox.Show("Выберите лабораторную работу из списка.", "Выбор работы", MessageBoxButton.OK, MessageBoxImage.Information);
                 break;
@@ -56,4 +60,5 @@ public partial class MainWindow : Window
     private void OpenLab5() => new Lab5Window().Show();
     private void OpenLab6() => new Lab6Window().Show();
     private void OpenLab7() => new Lab7Window().Show();
+    private void OpenLab8() => new Lab8Window().Show();
 }
